@@ -3,7 +3,7 @@ CPU = cortex-m0plus
 # Original 
 #OBJS = boot2.o startup.o main.o init.o hw6.o
 #OBJS = boot2.o startup.o main.o init.o hw5.o #HW 5
-OBJS = boot2.o startup.o main.o init.o hw6.o 
+OBJS = boot2.o startup.o main.o init.o project.o 
 
 all: $(TARGET).elf
 

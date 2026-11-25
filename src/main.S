@@ -44,6 +44,6 @@ main:
 	ldr r1, =TICK_1US
 	str r1, [r0]
 
-	bl hw6
+	bl project
 1:
 	b 1b
