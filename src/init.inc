@@ -49,7 +49,19 @@
 .equ IO_BANK0_BASE,         0x40014000
 .equ GPIO25_CTRL,           (IO_BANK0_BASE + 0x0cc)
 //hw6 gpios
-//Inputs
+
+//https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;16cDisp-H;17cDisp-C;19cDisp-D;20cDisp-E;21cDisp-G;22cDisp-F;24cDisp-A;25cDisp-B;29aKey&i=asiupl
+//--------- Seven Segment Display Pins -------------
+.equ DISP_A_CTRL                 (IO_BANK0_BASE + 0x054)
+.equ DISP_B_CTRL                 (IO_BANK0_BASE + 0x05c)
+.equ DISP_C_CTRL                 (IO_BANK0_BASE + 0x064)
+.equ DISP_D_CTRL                 (IO_BANK0_BASE + 0x06c)
+.equ DISP_E_CTRL                 (IO_BANK0_BASE + 0x074)
+.equ DISP_F_CTRL                 (IO_BANK0_BASE + 0x07c)
+.equ DISP_G_CTRL                 (IO_BANK0_BASE + 0x084)
+
+
+
 .equ GPIO9_CTRL,             (IO_BANK0_BASE + 0x04c)
 .equ GPIO19_CTRL,            (IO_BANK0_BASE + 0x09c)
 .equ GPIO19_EDGE_HIGH,       (1 << 15)
