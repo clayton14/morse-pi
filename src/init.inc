@@ -50,25 +50,31 @@
 .equ GPIO25_CTRL,           (IO_BANK0_BASE + 0x0cc)
 //hw6 gpios
 
-//https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;16cDisp-H;17cDisp-C;19cDisp-D;20cDisp-E;21cDisp-G;22cDisp-F;24cDisp-A;25cDisp-B;29aKey&i=asiupl
+/*
+Pin Map
+https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;14cDips-A;15cDisp-B;16cDisp-C;17cDisp-D;19cDisp-E;20cDisp-F;21cDisp-G;29aKey&i=asiupl*/
 //--------- Seven Segment Display Pins -------------
-.equ DISP_A_CTRL                 (IO_BANK0_BASE + 0x054)
-.equ DISP_B_CTRL                 (IO_BANK0_BASE + 0x05c)
-.equ DISP_C_CTRL                 (IO_BANK0_BASE + 0x064)
-.equ DISP_D_CTRL                 (IO_BANK0_BASE + 0x06c)
-.equ DISP_E_CTRL                 (IO_BANK0_BASE + 0x074)
-.equ DISP_F_CTRL                 (IO_BANK0_BASE + 0x07c)
-.equ DISP_G_CTRL                 (IO_BANK0_BASE + 0x084)
+.equ DISP_A_CTRL             (IO_BANK0_BASE + 0x054)    //GP 10
+.equ DISP_B_CTRL             (IO_BANK0_BASE + 0x05c)    //GP 11
+.equ DISP_C_CTRL             (IO_BANK0_BASE + 0x064)    //GP 12
+.equ DISP_D_CTRL             (IO_BANK0_BASE + 0x06c)    //GP 13
+.equ DISP_E_CTRL             (IO_BANK0_BASE + 0x074)    //GP 14
+.equ DISP_F_CTRL             (IO_BANK0_BASE + 0x07c)    //GP 15
+.equ DISP_G_CTRL             (IO_BANK0_BASE + 0x084)    //GP 16
+//-------------------------------------------------
+
+//------------- Telegraph Key Pin ------------------
+.equ TELEGRAPH_KEY            (IO_BANK0_BASE + 0x0b4)    // 
+//----------------------------------------------------
+
+//------------ LEDs ---------------------------------
+.equ WPM_TIMER,               (IO_BANK0_BASE + 0x034)
+.equ END-CHAR,                (IO_BANK0_BASE + 0x03c)
+//---------------------------------------------------
 
 
-
-.equ GPIO9_CTRL,             (IO_BANK0_BASE + 0x04c)
-.equ GPIO19_CTRL,            (IO_BANK0_BASE + 0x09c)
 .equ GPIO19_EDGE_HIGH,       (1 << 15)
 .equ GPIO9_EDGE_HIGH,        (1 << 7)   // GPIO9 rising edge, register 1
-
-//LED
-.equ GPIO20_CTRL,            (IO_BANK0_BASE + 0x0a4)
 
 //Raw Interrupts
 .equ INTR1,                   (IO_BANK0_BASE + 0x0f4)
