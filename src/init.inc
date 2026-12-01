@@ -96,10 +96,13 @@
 .equ BTN_DEC_MASK,       (1 << 19)
 
 .equ SIO_BASE,              0xD0000000
+.equ GPIO_OE,               (SIO_BASE + 0x20)
 .equ GPIO_OUT_SET,          (SIO_BASE + 0x14)
 .equ GPIO_OUT_CLR,          (SIO_BASE + 0x18)
 .equ GPIO_OE_SET,           (SIO_BASE + 0x24)
 .equ GPIO_OUT_XOR,          (SIO_BASE + 0x1c)           
+
+
 
 .equ PADS_BANK0_BASE,    0x4001c000
 .equ PAD_GPIO9,          (PADS_BANK0_BASE + 0x028)   // 0x04 + 4*9

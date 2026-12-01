@@ -18,7 +18,9 @@
 
     .global main
     .extern clock_init_125mhz
-    .extern hw5
+	.extern reset_iobank0_pads
+
+    .extern project
 
     .section .text.main, "ax", %progbits
     .thumb_func
