@@ -64,7 +64,7 @@ https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;14cDips-A;15cDisp-B;16cDisp-
 //-------------------------------------------------
 
 //------------- Telegraph Key Pin ------------------
-.equ TELEGRAPH_KEY            (IO_BANK0_BASE + 0x0b4)    // 
+.equ TELEGRAPH_KEY,            (IO_BANK0_BASE + 0x0b4)    // 
 //----------------------------------------------------
 
 //------------ LEDs ---------------------------------
