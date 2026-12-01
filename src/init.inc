@@ -54,13 +54,13 @@
 Pin Map
 https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;14cDips-A;15cDisp-B;16cDisp-C;17cDisp-D;19cDisp-E;20cDisp-F;21cDisp-G;29aKey&i=asiupl*/
 //--------- Seven Segment Display Pins -------------
-.equ DISP_A_CTRL             (IO_BANK0_BASE + 0x054)    //GP 10
-.equ DISP_B_CTRL             (IO_BANK0_BASE + 0x05c)    //GP 11
-.equ DISP_C_CTRL             (IO_BANK0_BASE + 0x064)    //GP 12
-.equ DISP_D_CTRL             (IO_BANK0_BASE + 0x06c)    //GP 13
-.equ DISP_E_CTRL             (IO_BANK0_BASE + 0x074)    //GP 14
-.equ DISP_F_CTRL             (IO_BANK0_BASE + 0x07c)    //GP 15
-.equ DISP_G_CTRL             (IO_BANK0_BASE + 0x084)    //GP 16
+.equ DISP_A_CTRL,             (IO_BANK0_BASE + 0x054)    //GP 10
+.equ DISP_B_CTRL,             (IO_BANK0_BASE + 0x05c)    //GP 11
+.equ DISP_C_CTRL,             (IO_BANK0_BASE + 0x064)    //GP 12
+.equ DISP_D_CTRL,             (IO_BANK0_BASE + 0x06c)    //GP 13
+.equ DISP_E_CTRL,             (IO_BANK0_BASE + 0x074)    //GP 14
+.equ DISP_F_CTRL,             (IO_BANK0_BASE + 0x07c)    //GP 15
+.equ DISP_G_CTRL,             (IO_BANK0_BASE + 0x084)    //GP 16
 //-------------------------------------------------
 
 //------------- Telegraph Key Pin ------------------
