@@ -15,7 +15,8 @@
 
 	.include "init.inc"
 
-.equ RESET_DISP 	0x7f
+.equ RESET_DISP_BASE, 	0x7f // 0111 1111
+.equ CLEAR_DISP, 		(RESET_DISP_BASE << 10)
 
 	.data
 
@@ -78,7 +79,7 @@ project:
 	str r1, [r0, #48]
 
 	ldr r0, =GPIO_OE_SET
-	ldr r1, =RESET_DISP
+	ldr r1, =CLEAR_DISP // 0x7f
 	str r1, [r0] 
 
 //--------------- Load Display GPIOs END ------------
@@ -86,17 +87,30 @@ project:
 //------------ disp TEST -----------	
 	letters .req r0
 	offset  .req r1
-	// show a letter 
-	// offset = letter - 'A'  
-	// char letter_offset = siekoo_cahr[c - 'A'];
-	// 
+	reg_addr   	.req r2
 
+	// offset = letter - 'A'  
 	movs offset, #65 
 	subs offset, offset, #65 
 	
+	// char letter = siekoo_cahr[offset];
 	ldr letters, =siekoo_chars
-	ldrb offset, [letter, offset]
+	ldrb offset, [letters, offset]
 
-	.unreq letter
+	lsls offset, offset, #10 
+
+	ldr reg_addr, =GPIO_OUT_CLR
+	ldr r3, =CLEAR_DISP
+	str r3, [reg_addr]
+
+	ldr reg_addr, =GPIO_OUT_SET
+	str offset, [reg_addr]
+
+	.unreq letters
 	.unreq offset
+	.unreq reg_addr
 //------------ disp TEST END-----------	
+
+
+spin:
+	b spin
