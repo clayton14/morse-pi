@@ -82,7 +82,21 @@ project:
 	str r1, [r0] 
 
 //--------------- Load Display GPIOs END ------------
+	
+//------------ disp TEST -----------	
+	letters .req r0
+	offset  .req r1
+	// show a letter 
+	// offset = letter - 'A'  
+	// char letter_offset = siekoo_cahr[c - 'A'];
+	// 
 
-// show a letter 
-// char letter_offset = siekoo_cahr[c - 'A'];
-// 
+	movs offset, #65 
+	subs offset, offset, #65 
+	
+	ldr letters, =siekoo_chars
+	ldrb offset, [letter, offset]
+
+	.unreq letter
+	.unreq offset
+//------------ disp TEST END-----------	
