@@ -15,6 +15,37 @@
 
 	.include "init.inc"
 
+	.data
+
+.section .rodata
+siekoo_chars:
+	.byte 0x5f // A
+	.byte 0x7c // B
+	.byte 0x58 // C
+	.byte 0x5e // D
+	.byte 0x79 // E
+	.byte 0x71 // F
+	.byte 0x3d // G
+	.byte 0x74 // H
+	.byte 0x11 // I
+	.byte 0x0d // J
+	.byte 0x75 // K
+	.byte 0x38 // L
+	.byte 0x55 // M
+	.byte 0x34 // N
+	.byte 0x5c // O
+	.byte 0x73 // P
+	.byte 0x67 // Q
+	.byte 0x50 // R
+	.byte 0x2d // S
+	.byte 0x78 // T
+	.byte 0x1c // U
+	.byte 0x2a // V
+	.byte 0x6a // W
+	.byte 0x14 // X
+	.byte 0x6e // Y
+	.byte 0x1b // Z
+
 	.text
 	.syntax unified
 	.cpu cortex-m0plus
@@ -26,31 +57,7 @@
 project:
 
 
-	movs r1, #GPIO_FUNC_SIO
-
-	ldr r0, =GPIO25_CTRL
-	str r1, [r0]
-
-	ldr r0, =GPIO_OE
-	movs r1, #1
-	lsls r1, r1, #25
-
-	str r1, [r0, #0]
 
 
-toggle:
-	ldr     r0, =0x01523c8a         // ~0.5 sec
-
-delay:
-	adds r0, r0, #-1
-	cmp r0, #0
-	bne delay
-
-	ldr r2, =GPIO_OUT_XOR
-	movs r3, #1
-	lsls r3, r3, #25
-	str r3, [r2, #0]
-
-	b toggle
 
 
