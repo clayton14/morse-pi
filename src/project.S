@@ -15,6 +15,8 @@
 
 	.include "init.inc"
 
+.equ RESET_DISP 	0x7f
+
 	.data
 
 .section .rodata
@@ -56,8 +58,31 @@ siekoo_chars:
 	.thumb_func
 project:
 
+// 1 1111 1100 0000 0000
+// 16     10
 
+/* clear mask
+  GPIO_OUT_CLR = 0111 1111 << 10
+*/
 
+//--------------- Load Display GPIOs ------------
+	ldr r0, =DISP_A_CTRL
+	movs r1, #GPIO_FUNC_SIO	
+	//skip status and store from display A to G
+	str r1, [r0, #0]
+	str r1, [r0, #8]
+	str r1, [r0, #16]
+	str r1, [r0, #24]
+	str r1, [r0, #32]
+	str r1, [r0, #40]
+	str r1, [r0, #48]
 
+	ldr r0, =GPIO_OE_SET
+	ldr r1, =RESET_DISP
+	str r1, [r0] 
 
+//--------------- Load Display GPIOs END ------------
 
+// show a letter 
+// char letter_offset = siekoo_cahr[c - 'A'];
+// 
