@@ -1,3 +1,8 @@
 sudocode/build/
 sudocode/host_test
+build/
 morse_references.md
+firmware.elf
+firmware.lst
+firmware.map
+firmware.uf2
