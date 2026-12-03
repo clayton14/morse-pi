@@ -36,7 +36,7 @@ siekoo_chars:
 	.byte 0x75 // K
 	.byte 0x38 // L
 	.byte 0x55 // M
-	.byte 0x34 // N
+	.byte 0x54 // N
 	.byte 0x5c // O
 	.byte 0x73 // P
 	.byte 0x67 // Q
