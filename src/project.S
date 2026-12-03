@@ -15,11 +15,73 @@
 
 	.include "init.inc"
 
-.equ RESET_DISP_BASE, 	0x7f // 0111 1111
-.equ CLEAR_DISP, 		(RESET_DISP_BASE << 10)
+
+.equ RESET_DISP_BASE, 	  0x7f // 0111 1111
+.equ CLEAR_DISP, 		      (RESET_DISP_BASE << 10)
+.equ DOT_UNIT_US,         200000 // 20ms PARIS
+
 
 	.data
+  .align 2
 
+	.section .vectors, "a"
+	.align 8
+	.global _vector_table_start
+//page 133 of datasheet
+_vector_table_start:	
+	.word __stack_top         /* 0: Initial stack pointer */
+	.word reset_handler       /* 1: Reset */
+	.word default_handler     /* 2: NMI */
+	.word default_handler     /* 3: HardFault */
+	.word 0                   /* 4 */
+	.word 0                   /* 5 */
+	.word 0                   /* 6 */
+	.word 0                   /* 7 */
+	.word 0                   /* 8 */
+	.word 0                   /* 9 */
+	.word 0                   /* 10 */
+	.word default_handler     /* 11: SVCall */
+	.word 0                   /* 12 */
+	.word 0                   /* 13 */
+	.word default_handler     /* 14: PendSV */
+	.word default_handler     /* 15: SysTick */
+
+	/* External IRQs start here */
+	
+	/* IRQ 0: TIMER_IRQ_0, used by TIMER ALARM0 */
+	.word timer_irq0_handler
+
+	/* IRQ 1 to IRQ 12 */
+	.word timer_irq1_handler     /* IRQ 1: TIMER_IRQ_1 */
+	.word default_handler     /* IRQ 2: TIMER_IRQ_2 */
+	.word default_handler     /* IRQ 3: TIMER_IRQ_3 */
+	.word default_handler     /* IRQ 4: PWM_IRQ_WRAP */
+	.word default_handler     /* IRQ 5: USBCTRL_IRQ */
+	.word default_handler     /* IRQ 6: XIP_IRQ */
+	.word default_handler     /* IRQ 7: PIO0_IRQ_0 */
+	.word default_handler     /* IRQ 8: PIO0_IRQ_1 */
+	.word default_handler     /* IRQ 9: PIO1_IRQ_0 */
+	.word default_handler     /* IRQ 10: PIO1_IRQ_1 */
+	.word default_handler     /* IRQ 11: DMA_IRQ_0 */
+	.word default_handler     /* IRQ 12: DMA_IRQ_1 */
+
+	/* IRQ 13: IO_IRQ_BANK0, used by GPIO interrupts */
+	//.word io_irq_bank0_handler
+	.word io_irq_bank0_handler // IRQ13
+
+	/* IRQ 14 to IRQ 31 */
+	.word default_handler     /* IRQ 14: IO_IRQ_QSPI */
+	.word default_handler     /* IRQ 15: SIO_IRQ_PROC0 */
+	.word default_handler     /* IRQ 16: SIO_IRQ_PROC1 */
+	.word default_handler     /* IRQ 17: CLOCKS_IRQ */
+	.word default_handler     /* IRQ 18: SPI0_IRQ */
+	.word default_handler     /* IRQ 19: SPI1_IRQ */
+	.word default_handler     /* IRQ 20: UART0_IRQ */
+	.word default_handler     /* IRQ 21: UART1_IRQ */
+	.word default_handler     /* IRQ 22: ADC_IRQ_FIFO */
+	.word default_handler     /* IRQ 23: I2C0_IRQ */
+	.word default_handler     /* IRQ 24: I2C1_IRQ */
+	.word default_handler     /* IRQ 25: RTC_IRQ */
 
 .section .rodata
 siekoo_chars:
@@ -79,6 +141,14 @@ project:
 //------------ Power Status LED on END -------------
 
 
+/*------------Interrupt setup START-----------------
+
+*/
+
+  ldr r0, =VTOR
+  ldr r1, =_vector_table_start
+
+//-----------Interrupt setup END------------------- 
 
 
 // 1 1111 1100 0000 0000
@@ -158,5 +228,9 @@ project:
 
 
 
-spin:
-	b spin
+  spin:
+    b spin
+
+  .thumb_func
+  default_handler:
+    b default_handler
