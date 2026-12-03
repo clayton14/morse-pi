@@ -18,7 +18,7 @@
 
 // --------------- GPIO related -----------------
 .equ IO_BANK0_BASE,         0x40014000
-.equ GPIO25_CTRL,           (IO_BANK0_BASE + 0x0cc)
+.equ POWER_LED_CTRL,           (IO_BANK0_BASE + 0x0cc)
 
 .equ SIO_BASE,              0xD0000000
 .equ GPIO_OE,               (SIO_BASE + 0x20)
@@ -26,6 +26,9 @@
 .equ GPIO_OUT_CLR,          (SIO_BASE + 0x18)
 .equ GPIO_OE_SET,           (SIO_BASE + 0x24)
 .equ GPIO_OUT_XOR,          (SIO_BASE + 0x1c)    
+
+.equ GPIO_FUNC_SIO,         5
+.equ IO_BANK0_AND_PADS,     ((1 << 5) | (1 << 8))
 
 //SIO
 .equ SIO_GPIO_IN, 0xd0000004
@@ -41,7 +44,8 @@
 
 /*
 Pin Map
-https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;14cDips-A;15cDisp-B;16cDisp-C;17cDisp-D;19cDisp-E;20cDisp-F;21cDisp-G;29aKey&i=asiupl*/
+https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;14cDips-A;15cDisp-B;16cDisp-C;17cDisp-D;19cDisp-E;20cDisp-F;21cDisp-G;29aKey&i=pl
+*/
 //--------- Seven Segment Display Pins -------------
 .equ DISP_A_CTRL,             (IO_BANK0_BASE + 0x054)    //GP 10
 .equ DISP_B_CTRL,             (IO_BANK0_BASE + 0x05c)    //GP 11
@@ -58,7 +62,7 @@ https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;14cDips-A;15cDisp-B;16cDisp-
 
 //------------------- LEDs ---------------------------------
 .equ WPM_TIMER,               (IO_BANK0_BASE + 0x034)     // GP 6
-.equ END-CHAR,                (IO_BANK0_BASE + 0x03c)     // GP 7
+.equ END_CHAR,                (IO_BANK0_BASE + 0x03c)     // GP 7
 //----------------------------------------------------------
 
 
@@ -98,10 +102,6 @@ https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;14cDips-A;15cDisp-B;16cDisp-
 .equ PAD_GPIO19,         (PADS_BANK0_BASE + 0x050)   // 0x04 + 4*19
 .equ PAD_IN_PULLDOWN,    0x56
 
-.equ LED_GPIO,              25
-.equ LED_MASK,              (1 << LED_GPIO)
-.equ GPIO_FUNC_SIO,         5
-.equ IO_BANK0_AND_PADS,     ((1 << 5) | (1 << 8))
 
 // reset related
 .equ XOSC_BASE,              0x40024000
