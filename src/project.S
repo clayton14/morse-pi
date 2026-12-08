@@ -18,7 +18,7 @@
 
 .equ RESET_DISP_BASE, 	  0x7f // 0111 1111
 .equ CLEAR_DISP, 		      (RESET_DISP_BASE << 10)
-.equ DOT_UNIT_US,         200000 // 200 ms = 6 WPM (PARIS)
+.equ DOT_UNIT_US,         800000 // 200 ms = 6 WPM (PARIS)
 
 
 	.data
@@ -117,7 +117,45 @@ siekoo_chars:
 	.byte 0x6e // Y
 	.byte 0x1b // Z
 
-  .align 2 //re-align 
+//dot = 2(i) + 1
+//dash = 2(i) + 2
+
+.align 4
+mores_table:
+   .byte '0' // Root node
+   .byte 'E'
+   .byte 'T'
+   .byte 'I'
+   .byte 'A'
+   .byte 'N'
+   .byte 'M'
+   .byte 'S'
+   .byte 'U'
+   .byte 'R'
+   .byte 'W'
+   .byte 'D'
+   .byte 'K'
+   .byte 'G'
+   .byte 'O'
+   .byte 'H'
+   .byte 'V'
+   .byte 'F'
+   .byte '0' // No children
+   .byte 'L' 
+   .byte '0' // No children
+   .byte 'P'
+   .byte 'J'
+   .byte 'X'
+   .byte 'B'
+   .byte 'C'
+   .byte 'Y'
+   .byte 'Z'
+   .byte 'Q'
+   .byte '0' //No children placeholder
+   .byte '0' //No children placeholder
+
+
+.align 2 //re-align 
 
 	.text
 	.syntax unified
@@ -182,7 +220,6 @@ project:
   str r1, [r0, #0]  
 
 //------------ Power Status LED on END -------------
-
 
 
 
