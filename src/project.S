@@ -117,45 +117,46 @@ siekoo_chars:
 	.byte 0x6e // Y
 	.byte 0x1b // Z
 
-//dot = 2(i) + 1
-//dash = 2(i) + 2
-
-.align 4
+//dot child = 2i + 1, 
+//dash child = 2i + 2
+// 0 = empty (root, or no letter). 
+// Load with ldrb (unsigned).
+	.align 2
 mores_table:
-   .byte '0' // Root node
-   .byte 'E'
-   .byte 'T'
-   .byte 'I'
-   .byte 'A'
-   .byte 'N'
-   .byte 'M'
-   .byte 'S'
-   .byte 'U'
-   .byte 'R'
-   .byte 'W'
-   .byte 'D'
-   .byte 'K'
-   .byte 'G'
-   .byte 'O'
-   .byte 'H'
-   .byte 'V'
-   .byte 'F'
-   .byte '0' // No children
-   .byte 'L' 
-   .byte '0' // No children
-   .byte 'P'
-   .byte 'J'
-   .byte 'X'
-   .byte 'B'
-   .byte 'C'
-   .byte 'Y'
-   .byte 'Z'
-   .byte 'Q'
-   .byte '0' //No children placeholder
-   .byte '0' //No children placeholder
+	.byte 0x00 // root  (0)
+	.byte 0x45 // E  (1)  .
+	.byte 0x54 // T  (2)  -
+	.byte 0x49 // I  (3)  ..
+	.byte 0x41 // A  (4)  .-
+	.byte 0x4e // N  (5)  -.
+	.byte 0x4d // M  (6)  --
+	.byte 0x53 // S  (7)  ...
+	.byte 0x55 // U  (8)  ..-
+	.byte 0x52 // R  (9)  .-.
+	.byte 0x57 // W  (10)  .--
+	.byte 0x44 // D  (11)  -..
+	.byte 0x4b // K  (12)  -.-
+	.byte 0x47 // G  (13)  --.
+	.byte 0x4f // O  (14)  ---
+	.byte 0x48 // H  (15)  ....
+	.byte 0x56 // V  (16)  ...-
+	.byte 0x46 // F  (17)  ..-.
+	.byte 0x00 // -  (18)  ..--  no letter
+	.byte 0x4c // L  (19)  .-..
+	.byte 0x00 // -  (20)  .-.-  no letter
+	.byte 0x50 // P  (21)  .--.
+	.byte 0x4a // J  (22)  .---
+	.byte 0x42 // B  (23)  -...
+	.byte 0x58 // X  (24)  -..-
+	.byte 0x43 // C  (25)  -.-.
+	.byte 0x59 // Y  (26)  -.--
+	.byte 0x5a // Z  (27)  --..
+	.byte 0x51 // Q  (28)  --.-
+	.byte 0x00 // -  (29)  ---.  no letter
+	.byte 0x00 // -  (30)  ----  no letter
 
-
-.align 2 //re-align 
+	// pad to a multiple of 4 so .data's load address stays aligned
+	.align 2
 
 	.text
 	.syntax unified
