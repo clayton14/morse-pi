@@ -38,14 +38,31 @@
 .equ INTR1,                   (IO_BANK0_BASE + 0x0f4)
 .equ INTR2,                   (IO_BANK0_BASE + 0x0f8)
 
-// PROC0_INTEx
+// PROC0_INTE2jx
 .equ PROC0_INTE1,            (IO_BANK0_BASE + 0x104)
 .equ PROC0_INTE2,            (IO_BANK0_BASE + 0x108)
 
+//------------------- Timer bits (datasheet 4.6.5) ----------------
+.equ TIMER_ARMED,        0x20          // write 1 to bit n = cancel ALARMn
+.equ TIMER_ALARM0_BIT,   (1 << 0)      
+.equ TIMER_ALARM1_BIT,   (1 << 1)
+
+
+
 /*
-Pin Map
+
+#################### Pin Map #################################
 https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;14cDips-A;15cDisp-B;16cDisp-C;17cDisp-D;19cDisp-E;20cDisp-F;21cDisp-G;29aKey&i=pl
+
 */
+
+
+//------------------- LED masks (SIO bit = GP number) -------------
+.equ WPM_LED_MASK,       (1 << 6)      // GP 6
+.equ END_CHAR_MASK,      (1 << 7)      // GP 7
+.equ LEDS_MASK,          (WPM_LED_MASK | END_CHAR_MASK)
+ 
+
 //--------- Seven Segment Display Pins -------------
 .equ DISP_A_CTRL,             (IO_BANK0_BASE + 0x054)    //GP 10
 .equ DISP_B_CTRL,             (IO_BANK0_BASE + 0x05c)    //GP 11

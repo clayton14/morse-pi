@@ -18,14 +18,14 @@
 
 .equ RESET_DISP_BASE, 	  0x7f // 0111 1111
 .equ CLEAR_DISP, 		      (RESET_DISP_BASE << 10)
-.equ DOT_UNIT_US,         200000 // 20ms PARIS
+.equ DOT_UNIT_US,         200000 // 200 ms = 6 WPM (PARIS)
 
 
 	.data
-
-  tick_next: .word 0 
-
   .align 2
+
+  // time (TIMERAWL) of the next metronome beat
+  tick_next: .word 0
 
 	.section .vectors, "a"
 	.align 8
@@ -70,7 +70,7 @@ _vector_table_start:
 
 	/* IRQ 13: IO_IRQ_BANK0, used by GPIO interrupts */
 	//.word io_irq_bank0_handler
-	.word io_irq_bank0_handler // IRQ13
+	.word default_handler     /* IRQ 13 (key handler later) */
 
 	/* IRQ 14 to IRQ 31 */
 	.word default_handler     /* IRQ 14: IO_IRQ_QSPI */
@@ -124,6 +124,40 @@ siekoo_chars:
 	.section .text.project, "ax", %progbits
 	.thumb_func
 project:
+	/*-------------------------- Interrupt hw6 START ----------------------------*/
+
+	// vector table offset register
+	ldr	r0, =VTOR
+	ldr	r1, =_vector_table_start
+	str	r1, [r0, #0]
+
+	// IRQ0 + IRQ1 clear and enable
+	movs	r0, #(NVIC_TIMER_IRQ0 | NVIC_TIMER_IRQ1)
+	ldr	r1, =NVIC_ICPR
+	str	r0, [r1, #0]
+	ldr	r1, =NVIC_ISER
+	str	r0, [r1, #0]
+
+	//allow interrupts
+	
+  ldr	r0, =TIMER_BASE
+	 movs	r1, #3
+	 str	r1, [r0, #TIMER_INTE]
+
+	// start the blink, now + period
+	ldr	r0, =DOT_UNIT_US
+  // branch
+
+	// IRQ13: clear pending, then enable
+	// 1 << 13 = 8192 > 255, so ldr = instead of movs
+	//thumb is 16 bit isa
+	ldr	r0, =NVIC_IO_IRQ_BANK0
+	ldr	r1, =NVIC_ICPR
+	str	r0, [r1, #0]
+	ldr	r1, =NVIC_ISER
+	str	r0, [r1, #0]
+
+//-------------------------------------- Interrupt hw6 END ---------------
 
 //------------ Power Status LED on -------------
   //ldr r0, =LED_GPIO
@@ -144,23 +178,37 @@ project:
 //------------ Power Status LED on END -------------
 
 
+//------------ WPM-Timer LED (GP6) START -------------
+  ldr  r0,  =WPM_TIMER
+  movs r1, #GPIO_FUNC_SIO
+  str r1, [r0]
+
+  // GP6 is an output, starts off
+  ldr r0, =GPIO_OE_SET
+  ldr r1, =WPM_LED_MASK
+  str r1, [r0, #0]
+
+  ldr r0, =GPIO_OUT_CLR
+  str r1, [r0, #0]
+
+//------------ WPM-Timer LED (GP6) END -------------
+
+
+
 /*------------Interrupt setup START-----------------
 
 */
 
-  ldr r0, =VTOR
-  ldr r1, =_vector_table_start
-  str r1, [r0]
- 
-  thumb_func:
-  timer_irq1_handler: 
+  ; ldr r0, =VTOR
+  ; ldr r1, =_vector_table_start
+  ; str r1, [r0]
 
-    //celar old alarms
+    // clear old ALARM1 flag (INTR), then enable its interrupt (INTE)
     ldr r0, =TIMER_BASE
     movs r1, #TIMER_ALARM1_BIT
-    str r1, [r0, #TIMER_INTR] //enable
-    str r1, [r0, #TIMER_INTE] // status
-    //NVIC
+    str r1, [r0, #TIMER_INTR]
+    str r1, [r0, #TIMER_INTE]
+    //NVIC: clear pending IRQ1, then enable it
     ldr r0, =NVIC_ICPR
     movs r1, #NVIC_TIMER_IRQ1
     str r1, [r0]
@@ -170,7 +218,7 @@ project:
 //-----------Interrupt setup END------------------- 
 
 
-//------------ metronome START --------------------
+//------------ metronome init START --------------------
   
     /*
       inital tick = current_time + 1 unit
@@ -185,7 +233,7 @@ project:
     str r1, [r2]
     str r1, [r0, #ALARM1]
 
-//-------------metronome END ----------------------
+//-------------metronome init END ----------------------
 
 // 1 1111 1100 0000 0000
 // 16     10
@@ -216,7 +264,7 @@ project:
 	letter 	 	.req r4
 	offset  	.req r1
 	pattern		.req r2
-	reg_addr   	.req r3
+	reg_addr  .req r3
 	index		.req r5
 
 	movs letter, #65
@@ -266,6 +314,45 @@ project:
 
   spin:
     b spin
+
+
+  .thumb_func
+timer_irq0_handler:
+  nop
+  bx lr
+
+
+//------------ metronome ISR (IRQ1) START -------------
+  .thumb_func
+timer_irq1_handler:
+  // ack ALARM1, or the ISR runs again as soon as it returns
+  ldr r0, =TIMER_BASE
+  movs r1, #TIMER_ALARM1_BIT
+  str r1, [r0, #TIMER_INTR]
+
+  /*
+    add to the last target so the beat does not drift
+    tick_next = tick_next + 1 unit
+  */
+
+  //TODO account for debounce time ???
+
+  ldr r1, =tick_next
+  ldr r2, [r1]
+  ldr r3, =DOT_UNIT_US
+  adds r2, r2, r3
+  str r2, [r1]
+
+  // enable ALARM1 for the next beat
+  str r2, [r0, #ALARM1]
+
+  // toggle the WPM-Timer LED
+  ldr r0, =GPIO_OUT_XOR
+  ldr r1, =WPM_LED_MASK
+  str r1, [r0]
+
+  bx lr
+//------------ metronome ISR (IRQ1) END -------------
 
   .thumb_func
   default_handler:
