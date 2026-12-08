@@ -86,6 +86,8 @@ _vector_table_start:
 	.word default_handler     /* IRQ 24: I2C1_IRQ */
 	.word default_handler     /* IRQ 25: RTC_IRQ */
 
+//Chars are 4 bytes
+.align 4 
 .section .rodata
 siekoo_chars:
 	.byte 0x5f // A
@@ -114,6 +116,8 @@ siekoo_chars:
 	.byte 0x14 // X
 	.byte 0x6e // Y
 	.byte 0x1b // Z
+
+  .align 2 //re-align 
 
 	.text
 	.syntax unified
@@ -159,6 +163,8 @@ project:
 
 //-------------------------------------- Interrupt hw6 END ---------------
 
+
+
 //------------ Power Status LED on -------------
   //ldr r0, =LED_GPIO
   ldr  r0,  =POWER_LED_CTRL
@@ -176,6 +182,8 @@ project:
   str r1, [r0, #0]  
 
 //------------ Power Status LED on END -------------
+
+
 
 
 //------------ WPM-Timer LED (GP6) START -------------
@@ -199,9 +207,10 @@ project:
 
 */
 
-  ; ldr r0, =VTOR
-  ; ldr r1, =_vector_table_start
-  ; str r1, [r0]
+  
+  ldr r0, =VTOR
+  ldr r1, =_vector_table_start
+  str r1, [r0]
 
     // clear old ALARM1 flag (INTR), then enable its interrupt (INTE)
     ldr r0, =TIMER_BASE
