@@ -1,5 +1,6 @@
 TARGET = firmware
 CPU = cortex-m0plus
+DEBUG = -g
 OBJDIR = build
 TARGET = firmware
 # Original 
@@ -16,10 +17,10 @@ $(OBJDIR):
 	mkdir -p $(OBJDIR)
 
 $(OBJDIR)/%.o: %.s | $(OBJDIR)
-	arm-none-eabi-as -mcpu=$(CPU) -mthumb -o $@ $<
+	arm-none-eabi-as $(DEBUG) -mcpu=$(CPU) -mthumb -o $@ $<
 
 $(OBJDIR)/%.o: %.S | $(OBJDIR)
-	arm-none-eabi-gcc -x assembler-with-cpp -mcpu=$(CPU) -mthumb -c -o $@ $<
+	arm-none-eabi-gcc -x assembler-with-cpp $(DEBUG) -mcpu=$(CPU) -mthumb -c -o $@ $<
 
 $(TARGET).elf: $(OBJS) linker.ld
 	arm-none-eabi-gcc -nostdlib -nostartfiles -T linker.ld \
