@@ -22,6 +22,9 @@
 
 
 	.data
+
+  tick_next: .word 0 
+
   .align 2
 
 	.section .vectors, "a"
@@ -147,9 +150,42 @@ project:
 
   ldr r0, =VTOR
   ldr r1, =_vector_table_start
+  str r1, [r0]
+ 
+  thumb_func:
+  timer_irq1_handler: 
+
+    //celar old alarms
+    ldr r0, =TIMER_BASE
+    movs r1, #TIMER_ALARM1_BIT
+    str r1, [r0, #TIMER_INTR] //enable
+    str r1, [r0, #TIMER_INTE] // status
+    //NVIC
+    ldr r0, =NVIC_ICPR
+    movs r1, #NVIC_TIMER_IRQ1
+    str r1, [r0]
+    ldr r0, =NVIC_ISER
+    str r1, [r0]
 
 //-----------Interrupt setup END------------------- 
 
+
+//------------ metronome START --------------------
+  
+    /*
+      inital tick = current_time + 1 unit
+    */
+    ldr r0, =TIMER_BASE
+    ldr r1, [r0, #TIMERAWL]
+    ldr r2, =DOT_UNIT_US
+    
+    adds r1, r1, r2
+    ldr r2, =tick_next
+    
+    str r1, [r2]
+    str r1, [r0, #ALARM1]
+
+//-------------metronome END ----------------------
 
 // 1 1111 1100 0000 0000
 // 16     10
