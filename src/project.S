@@ -117,6 +117,9 @@ siekoo_chars:
 	.byte 0x6e // Y
 	.byte 0x1b // Z
 
+//-------------------------- Mores code BST --------------------
+
+//https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Morse_code_tree3.png/1920px-Morse_code_tree3.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail 
 //dot child = 2i + 1, 
 //dash child = 2i + 2
 // 0 = empty (root, or no letter). 
