@@ -37,6 +37,8 @@ https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;14cDips-A;15cDisp-B;16cDisp-
 // key_events bits (set by timer_irq2_handler, cleared by the main code)
 .equ EVT_PRESS,      (1 << 0)
 .equ EVT_RELEASE,    (1 << 1)
+.equ KEY_EDGE_HIGH,  (1 << 31)
+.equ KEY_EDGE_LOW,   (1 << 30)
 //------------ Key settings END -------------
 
 
@@ -372,7 +374,15 @@ project:
 	str r1, [r0] 
 
 //--------------- Load Display GPIOs END ------------
-	
+
+
+loop_main:
+  wfi
+  b loop_main
+
+//if (level != key_level) { press: t_down = now; 
+
+
 //------------ disp TEST -----------	
 	letter 	 	.req r4
 	offset  	.req r1
@@ -490,7 +500,29 @@ io_irq_bank0_handler:
 
 key_edge_done:
 	bx   lr
+
+
+
+.thumb_func
+timer_irq2_handler:
+  // ack ALARM2
+  ldr  r0, =TIMER_BASE
+  movs r1, #TIMER_ALARM2_BIT
+  str  r1, [r0, #TIMER_INTR]
+
+  // key_level = GP7 pin 
+  ldr  r0, =SIO_GPIO_IN
+  ldr  r1, [r0, #0]
+  lsrs r1, r1, #7
+  //1 = pressed with pull-down
+  movs r2, #1
+  ands r1, r2
+
+  ldr  r0, =key_level
+  str  r1, [r0, #0]
+  bx   lr
 //------------ key edge ISR (IRQ13) END -------------
+
 
 
 
