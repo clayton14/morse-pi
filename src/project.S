@@ -37,8 +37,6 @@ https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;14cDips-A;15cDisp-B;16cDisp-
 // key_events bits (set by timer_irq2_handler, cleared by the main code)
 .equ EVT_PRESS,      (1 << 0)
 .equ EVT_RELEASE,    (1 << 1)
-.equ KEY_EDGE_HIGH,  (1 << 31)
-.equ KEY_EDGE_LOW,   (1 << 30)
 //------------ Key settings END -------------
 
 
