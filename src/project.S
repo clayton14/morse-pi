@@ -13,12 +13,33 @@
  *   The sequence is then decoded using a BST and displayed on <name of the display>
  ****************************************/
 
+
+/****************NOTES***********************
+
+----Pin Map----
+https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;14cDips-A;15cDisp-B;16cDisp-C;17cDisp-D;19cDisp-E;20cDisp-F;21cDisp-G;29aKey&i=pl
+
+
+*/
+
+
 	.include "init.inc"
 
 
 .equ RESET_DISP_BASE, 	  0x7f // 0111 1111
 .equ CLEAR_DISP, 		      (RESET_DISP_BASE << 10)
-.equ DOT_UNIT_US,         800000 // 200 ms = 6 WPM (PARIS)
+.equ DOT_UNIT_US,         800000
+
+//------------ Key settings START -------------
+// 20 ms of no edges = the key has settled
+.equ DEBOUNCE_US,         20000
+
+// key_events bits (set by timer_irq2_handler, cleared by the main code)
+.equ EVT_PRESS,      (1 << 0)
+.equ EVT_RELEASE,    (1 << 1)
+.equ KEY_EDGE_HIGH,  (1 << 31)
+.equ KEY_EDGE_LOW,   (1 << 30)
+//------------ Key settings END -------------
 
 
 	.data
@@ -26,6 +47,17 @@
 
   // time (TIMERAWL) of the next metronome beat
   tick_next: .word 0
+
+  // ---- key (GP7) ----
+  // last settled level: 0 = up, 1 = down (already inverted for pull-up)
+  key_level:  .word 0
+  // EVT_PRESS / EVT_RELEASE waiting for the main code
+  key_events: .word 0
+  // TIMERAWL of the last press and the last release (us)
+  t_down:     .word 0
+  t_up:       .word 0
+  // length of the last press: t_up - t_down (us)
+  press_len:  .word 0
 
 	.section .vectors, "a"
 	.align 8
@@ -56,7 +88,7 @@ _vector_table_start:
 
 	/* IRQ 1 to IRQ 12 */
 	.word timer_irq1_handler     /* IRQ 1: TIMER_IRQ_1 */
-	.word default_handler     /* IRQ 2: TIMER_IRQ_2 */
+	.word timer_irq2_handler  /* IRQ 2: TIMER_IRQ_2, key debounce */
 	.word default_handler     /* IRQ 3: TIMER_IRQ_3 */
 	.word default_handler     /* IRQ 4: PWM_IRQ_WRAP */
 	.word default_handler     /* IRQ 5: USBCTRL_IRQ */
@@ -70,7 +102,7 @@ _vector_table_start:
 
 	/* IRQ 13: IO_IRQ_BANK0, used by GPIO interrupts */
 	//.word io_irq_bank0_handler
-	.word default_handler     /* IRQ 13 (key handler later) */
+	.word io_irq_bank0_handler /* IRQ 13: key GP7 edges */
 
 	/* IRQ 14 to IRQ 31 */
 	.word default_handler     /* IRQ 14: IO_IRQ_QSPI */
@@ -120,7 +152,7 @@ siekoo_chars:
 //-------------------------- Mores code BST --------------------
 
 //https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/Morse_code_tree3.png/1920px-Morse_code_tree3.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail 
-//dot child = 2i + 1, 
+//dot child = 2i + 1
 //dash child = 2i + 2
 // 0 = empty (root, or no letter). 
 // Load with ldrb (unsigned).
@@ -170,7 +202,7 @@ mores_table:
 	.section .text.project, "ax", %progbits
 	.thumb_func
 project:
-	/*-------------------------- Interrupt hw6 START ----------------------------*/
+	/*------------------ Interrupt hw6 START -------------------------*/
 
 	// vector table offset register
 	ldr	r0, =VTOR
@@ -178,7 +210,7 @@ project:
 	str	r1, [r0, #0]
 
 	// IRQ0 + IRQ1 clear and enable
-	movs	r0, #(NVIC_TIMER_IRQ0 | NVIC_TIMER_IRQ1)
+	movs r0, #(NVIC_TIMER_IRQ0 | NVIC_TIMER_IRQ1)
 	ldr	r1, =NVIC_ICPR
 	str	r0, [r1, #0]
 	ldr	r1, =NVIC_ISER
@@ -187,8 +219,8 @@ project:
 	//allow interrupts
 	
   ldr	r0, =TIMER_BASE
-	 movs	r1, #3
-	 str	r1, [r0, #TIMER_INTE]
+  movs	r1, #3
+  str	r1, [r0, #TIMER_INTE]
 
 	// start the blink, now + period
 	ldr	r0, =DOT_UNIT_US
@@ -196,14 +228,14 @@ project:
 
 	// IRQ13: clear pending, then enable
 	// 1 << 13 = 8192 > 255, so ldr = instead of movs
-	//thumb is 16 bit isa
+	// thumb is 16 bit isa
 	ldr	r0, =NVIC_IO_IRQ_BANK0
 	ldr	r1, =NVIC_ICPR
 	str	r0, [r1, #0]
 	ldr	r1, =NVIC_ISER
 	str	r0, [r1, #0]
 
-//-------------------------------------- Interrupt hw6 END ---------------
+//------------------ Interrupt hw6 END ---------------
 
 
 
@@ -253,14 +285,15 @@ project:
   ldr r1, =_vector_table_start
   str r1, [r0]
 
-    // clear old ALARM1 flag (INTR), then enable its interrupt (INTE)
+    // clear old ALARM1 + ALARM2 flags (INTR), then enable both (INTE)
+    // INTE is written once with every alarm used: a later write would overwrite it
     ldr r0, =TIMER_BASE
-    movs r1, #TIMER_ALARM1_BIT
+    movs r1, #(TIMER_ALARM1_BIT | TIMER_ALARM2_BIT)
     str r1, [r0, #TIMER_INTR]
     str r1, [r0, #TIMER_INTE]
-    //NVIC: clear pending IRQ1, then enable it
+    //NVIC: clear pending IRQ1 + IRQ2, then enable them
     ldr r0, =NVIC_ICPR
-    movs r1, #NVIC_TIMER_IRQ1
+    movs r1, #(NVIC_TIMER_IRQ1 | NVIC_TIMER_IRQ2)
     str r1, [r0]
     ldr r0, =NVIC_ISER
     str r1, [r0]
@@ -284,6 +317,38 @@ project:
     str r1, [r0, #ALARM1]
 
 //-------------metronome init END ----------------------
+
+
+/*-------------------------- Enable Key GP7 START ----------------------------
+
+  Moved from hw6 
+  GP7 -> bits 30, 31 (> 255, so ldr = instead of movs)
+*/
+	// GP7 is an input
+	ldr  r0, =SIO_OE_CLR
+	ldr  r1, =KEY_MASK
+	str  r1, [r0, #0]
+
+	// FUNCSEL 
+	ldr  r0, =KEY_CTRL
+	movs r1, #GPIO_FUNC_SIO
+	str  r1, [r0, #0]
+
+	// Pad stuff: input enable + pull-down 
+	ldr  r0, =PAD_KEY
+	movs r1, #PAD_IN_PULLDOWN
+  str  r1, [r0, #0]
+
+	// clear latched edges (write 1 to clear)
+	ldr  r0, =INTR0
+	ldr  r1, =KEY_EDGES
+	str  r1, [r0, #0]
+
+	// enable GP7 rising + falling edge
+	ldr  r0, =PROC0_INTE0
+	str  r1, [r0, #0]
+
+/*-------------------------- Enable Key GP7 END ----------------------------*/
 
 // 1 1111 1100 0000 0000
 // 16     10
@@ -385,8 +450,6 @@ timer_irq1_handler:
     tick_next = tick_next + 1 unit
   */
 
-  //TODO account for debounce time ???
-
   ldr r1, =tick_next
   ldr r2, [r1]
   ldr r3, =DOT_UNIT_US
@@ -403,6 +466,36 @@ timer_irq1_handler:
 
   bx lr
 //------------ metronome ISR (IRQ1) END -------------
+
+
+/*------------ key edge ISR (IRQ13) START -------------
+*/
+	.thumb_func
+io_irq_bank0_handler:
+	// r1 = enabled GP7 edges that fired
+	ldr  r0, =PROC0_INTS0
+	ldr  r1, [r0, #0]
+	ldr  r2, =KEY_EDGES
+	ands r1, r2
+	beq  key_edge_done
+
+	// ack: write 1 to the edge bits in INTR0 (write-1-to-clear)
+	ldr  r0, =INTR0
+	str  r1, [r0, #0]
+
+	// restart debounce window: ALARM2 = now + 20 ms
+	ldr  r0, =TIMER_BASE
+	ldr  r1, [r0, #TIMERAWL]
+	ldr  r2, =DEBOUNCE_US
+	adds r1, r1, r2
+	str  r1, [r0, #ALARM2]
+
+key_edge_done:
+	bx   lr
+//------------ key edge ISR (IRQ13) END -------------
+
+
+
 
   .thumb_func
   default_handler:
