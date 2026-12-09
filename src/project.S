@@ -37,8 +37,6 @@ https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;14cDips-A;15cDisp-B;16cDisp-
 // key_events bits (set by timer_irq2_handler, cleared by the main code)
 .equ EVT_PRESS,      (1 << 0)
 .equ EVT_RELEASE,    (1 << 1)
-.equ KEY_EDGE_HIGH,  (1 << 31)
-.equ KEY_EDGE_LOW,   (1 << 30)
 //------------ Key settings END -------------
 
 
@@ -48,7 +46,7 @@ https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;14cDips-A;15cDisp-B;16cDisp-
   // time (TIMERAWL) of the next metronome beat
   tick_next: .word 0
 
-  // ---- key (GP7) ----
+  // ---- key (GP22) ----
   // last settled level: 0 = up, 1 = down (already inverted for pull-up)
   key_level:  .word 0
   // EVT_PRESS / EVT_RELEASE waiting for the main code
@@ -102,7 +100,7 @@ _vector_table_start:
 
 	/* IRQ 13: IO_IRQ_BANK0, used by GPIO interrupts */
 	//.word io_irq_bank0_handler
-	.word io_irq_bank0_handler /* IRQ 13: key GP7 edges */
+	.word io_irq_bank0_handler /* IRQ 13: key GP22 edges */
 
 	/* IRQ 14 to IRQ 31 */
 	.word default_handler     /* IRQ 14: IO_IRQ_QSPI */
@@ -319,12 +317,12 @@ project:
 //-------------metronome init END ----------------------
 
 
-/*-------------------------- Enable Key GP7 START ----------------------------
+/*-------------------------- Enable Key GP22 START ----------------------------
 
   Moved from hw6 
-  GP7 -> bits 30, 31 (> 255, so ldr = instead of movs)
+  GP22 -> INTR2 bits 26, 27 (> 255, so ldr = instead of movs)
 */
-	// GP7 is an input
+	// GP22 is an input
 	ldr  r0, =SIO_OE_CLR
 	ldr  r1, =KEY_MASK
 	str  r1, [r0, #0]
@@ -340,15 +338,15 @@ project:
   str  r1, [r0, #0]
 
 	// clear latched edges (write 1 to clear)
-	ldr  r0, =INTR0
+	ldr  r0, =KEY_INTR
 	ldr  r1, =KEY_EDGES
 	str  r1, [r0, #0]
 
-	// enable GP7 rising + falling edge
-	ldr  r0, =PROC0_INTE0
+	// enable GP22 rising + falling edge
+	ldr  r0, =KEY_INTE
 	str  r1, [r0, #0]
 
-/*-------------------------- Enable Key GP7 END ----------------------------*/
+/*-------------------------- Enable Key GP22 END ----------------------------*/
 
 // 1 1111 1100 0000 0000
 // 16     10
@@ -480,15 +478,15 @@ timer_irq1_handler:
 */
 	.thumb_func
 io_irq_bank0_handler:
-	// r1 = enabled GP7 edges that fired
-	ldr  r0, =PROC0_INTS0
+	// r1 = enabled GP22 edges that fired
+	ldr  r0, =KEY_INTS
 	ldr  r1, [r0, #0]
 	ldr  r2, =KEY_EDGES
 	ands r1, r2
 	beq  key_edge_done
 
-	// ack: write 1 to the edge bits in INTR0 (write-1-to-clear)
-	ldr  r0, =INTR0
+	// ack: write 1 to the edge bits in INTR2 (write-1-to-clear)
+	ldr  r0, =KEY_INTR
 	str  r1, [r0, #0]
 
 	// restart debounce window: ALARM2 = now + 20 ms
@@ -510,10 +508,10 @@ timer_irq2_handler:
   movs r1, #TIMER_ALARM2_BIT
   str  r1, [r0, #TIMER_INTR]
 
-  // key_level = GP7 pin 
+  // key_level = GP22 pin 
   ldr  r0, =SIO_GPIO_IN
   ldr  r1, [r0, #0]
-  lsrs r1, r1, #7
+  lsrs r1, r1, #KEY_PIN
   //1 = pressed with pull-down
   movs r2, #1
   ands r1, r2
