@@ -83,22 +83,34 @@ https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;14cDips-A;15cDisp-B;16cDisp-
 
 //------------------- LEDs ---------------------------------
 .equ WPM_TIMER,               (IO_BANK0_BASE + 0x034)     // GP 6
+// End-char LED: on at the end of each word
 .equ END_CHAR,                (IO_BANK0_BASE + 0x03c)     // GP 7
 //----------------------------------------------------------
 
 // PROC0_INTSx (read-only status: INTS = (INTR & INTE) | INTF)
-// PROC0_INTS0: GP0-GP7 edges that fired AND are enabled: 2.19.6.1 Table 298, pg 262
+// pg 262
 .equ PROC0_INTS0,        (IO_BANK0_BASE + 0x120)
 .equ PROC0_INTS1,        (IO_BANK0_BASE + 0x124)
 .equ PROC0_INTS2,        (IO_BANK0_BASE + 0x128)
 
 
-//------------- Telegraph Key Pin (GP7) ------------------
-.equ KEY_CTRL,           (IO_BANK0_BASE + 0x03c)
-.equ PAD_KEY,            (PADS_BANK0_BASE + 0x020)
-.equ KEY_MASK,           (1 << 7)
-.equ KEY_EDGE_LOW,       (1 << 30)
-.equ KEY_EDGE_HIGH,      (1 << 31)
+//------------- Telegraph Key Pin (GP22, physical pin 29) ------------------
+.equ KEY_PIN,            22
+.equ KEY_CTRL,           (IO_BANK0_BASE + 0x0b4)
+// pg 302
+.equ PAD_KEY,            (PADS_BANK0_BASE + 0x05c)
+.equ KEY_MASK,           (1 << KEY_PIN)
+
+/*
+   pg 252 - 263  raw edge flags, write 1 to clear
+  bit 27 = GPIO22_EDGE_HIGH, 
+  bit 26 = GPIO22_EDGE_LOW 
+*/
+.equ KEY_INTR,           INTR2
+.equ KEY_INTE,           PROC0_INTE2
+.equ KEY_INTS,           PROC0_INTS2
+.equ KEY_EDGE_LOW,       (1 << 26)
+.equ KEY_EDGE_HIGH,      (1 << 27)
 .equ KEY_EDGES,          (KEY_EDGE_LOW | KEY_EDGE_HIGH)
 //----------------------------------------------------
 
