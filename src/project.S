@@ -596,6 +596,20 @@ Update the key even to be used in main
 
 
 .thumb_func
+debounce_enter:
+    // restart debounce window: ALARM1 = now + 20 ms
+    // every bounce moves the deadline, so alarm 1 fires 20 ms after the LAST edge
+    ldr	r0, =TIMER_BASE
+    ldr	r1, [r0, #TIMERAWL]
+    ldr	r2, =DEBOUNCE_US
+    adds	r1, r1, r2
+    str	r1, [r0, #ALARM1]
+
+    // return from ISR
+    b debounce_exit
+
+
+.thumb_func
 timer_irq2_handler:
   // ack ALARM2
   ldr  r0, =TIMER_BASE
@@ -610,8 +624,12 @@ timer_irq2_handler:
   movs r2, #1
   ands r1, r2
 
+  b debounce_enter
+
   ldr  r0, =key_level
   str  r1, [r0, #0]
+
+  debounce_exit: 
 
   // r3 = now (us): used for t_down / t_up below
   ldr  r0, =TIMER_BASE
@@ -658,6 +676,7 @@ timer_irq2_handler:
 
 
     b update_event
+
 
 
   update_event:
