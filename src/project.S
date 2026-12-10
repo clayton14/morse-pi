@@ -571,7 +571,17 @@ io_irq_bank0_handler:
 key_edge_done:
 	bx   lr
 
+//------------------------ Button press State ---------------------
+/*
+IRQ2 used for detecting the rising and falling edge of button
+Update the key even to be used in main
+  Get timer
+  Get button state
+  compare
+  update event state
+*/
 
+now .req r3
 
 .thumb_func
 timer_irq2_handler:
@@ -590,7 +600,32 @@ timer_irq2_handler:
 
   ldr  r0, =key_level
   str  r1, [r0, #0]
-  bx   lr
+  cmp  r1, r2
+
+  
+  key_pressed:
+    // t_down = timer.now()
+    // event = PRESSED (like an enum)
+    ldr r0, =t_down
+    str r3, [r0, #0]
+    movs r2, #EVT_PRESS
+
+
+  key_released: 
+
+    ldr r0, =t_up
+    str r3, [r0, #0]
+    movs r2, #EVT_PRESS
+
+  update_event:
+  //key_events |= r2
+
+ bx   lr
+
+  
+
+//------------------------ Button press State END ---------------------
+
 //------------ key edge ISR (IRQ13) END -------------
 
   .thumb_func
