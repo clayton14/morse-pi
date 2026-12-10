@@ -30,6 +30,7 @@ https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;14cDips-A;15cDisp-B;16cDisp-
 .equ CLEAR_DISP, 		      (RESET_DISP_BASE << 10)
 .equ DOT_UNIT_US,         800000
 .equ DASH_MIN_US,          (DOT_UNIT_US * 2)   // press >= 2 units = dash
+.equ LETTER_GAP_US,        (DOT_UNIT_US * 2)   // key up 2 units = letter done
 
 //------------ Key settings START -------------
 // 20 ms of no edges
@@ -40,6 +41,11 @@ https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;14cDips-A;15cDisp-B;16cDisp-
 .equ EVT_RELEASE,    (1 << 1)
 .equ EVT_DOT,        (1 << 2)
 .equ EVT_DASH,       (1 << 3)
+.equ EVT_LETTER,     (1 << 4)
+
+// mores_table index 0-30; 31 = too many symbols
+.equ MORSE_LAST,     30
+.equ MORSE_BAD,      31
 //------------ Key settings END -------------
 
 
@@ -60,6 +66,9 @@ https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;14cDips-A;15cDisp-B;16cDisp-
     t_up:       .word 0
     // length of the last press: t_up - t_down (us)
     press_len:  .word 0
+
+    // last decoded letter: 'A'..'Z', 0 = none / bad
+    cur_letter: .word 0
 
   
 
@@ -292,12 +301,12 @@ project:
     // clear old ALARM1 + ALARM2 flags (INTR), then enable both (INTE)
     // INTE is written once with every alarm used: a later write would overwrite it
     ldr r0, =TIMER_BASE
-    movs r1, #(TIMER_ALARM1_BIT | TIMER_ALARM2_BIT)
+    movs r1, #(TIMER_ALARM0_BIT | TIMER_ALARM1_BIT | TIMER_ALARM2_BIT)
     str r1, [r0, #TIMER_INTR]
     str r1, [r0, #TIMER_INTE]
     //NVIC: clear pending IRQ1 + IRQ2, then enable them
     ldr r0, =NVIC_ICPR
-    movs r1, #(NVIC_TIMER_IRQ1 | NVIC_TIMER_IRQ2)
+    movs r1, #(NVIC_TIMER_IRQ0 | NVIC_TIMER_IRQ1 | NVIC_TIMER_IRQ2)
     str r1, [r0]
     ldr r0, =NVIC_ISER
     str r1, [r0]
@@ -436,6 +445,35 @@ Assign registers:
 
     not_dash:
 
+      // more than 4 symbols: bad (2*31 + 1 > 30, so it stays bad)
+      cmp idx, #MORSE_LAST
+      bls idx_ok
+      movs idx, #MORSE_BAD
+
+    idx_ok:
+
+      movs r1, #EVT_LETTER
+      tst event, r1
+      beq not_letter
+
+      // letter = (idx <= 30) ? mores_table[idx] : 0
+      movs r2, #0
+      cmp idx, #MORSE_LAST
+      bhi save_letter
+      ldr ptr0, =mores_table
+      ldrb r2, [ptr0, idx]
+
+    save_letter:
+      ldr ptr0, =cur_letter
+      str r2, [ptr0, #0]
+
+      // show it, next letter starts at the root
+      movs r0, r2
+      bl show_letter
+      movs idx, #0
+
+    not_letter:
+
       ldr ptr0, =morse_idx
       str idx, [ptr0, #0]
       b loop_main
@@ -444,8 +482,32 @@ Assign registers:
  
 
 
-  disp_cahr:
-    nop
+//------------ show_letter START -------------
+/*
+  show_letter(r0 = 'A'..'Z', anything else = blank), uses r0-r3 only
+  C: seg = (c >= 'A' && c <= 'Z') ? siekoo_chars[c - 'A'] : 0;
+     GPIO_OUT_CLR = CLEAR_DISP;  GPIO_OUT_SET = seg << 10;
+*/
+  .thumb_func
+  show_letter:
+    // r0 = c - 'A'; unsigned compare also catches c < 'A'
+    movs r2, #0
+    subs r0, r0, #'A'
+    cmp r0, #26
+    bhs show_out
+    ldr r1, =siekoo_chars
+    ldrb r2, [r1, r0]
+
+  show_out:
+    // segments off, then the new ones on
+    ldr r0, =GPIO_OUT_CLR
+    ldr r1, =CLEAR_DISP
+    str r1, [r0, #0]
+    lsls r2, r2, #10
+    ldr r0, =GPIO_OUT_SET
+    str r2, [r0, #0]
+    bx lr
+//------------ show_letter END -------------
 
   .unreq ptr0 
 	.unreq ptr1
@@ -521,10 +583,22 @@ r4-r7 hold the main loop's event
 ======================================================
 */
 
+//------------ letter gap ISR (IRQ0) START -------------
   .thumb_func
 timer_irq0_handler:
-  nop
-  bx lr
+  // ack ALARM0
+  ldr  r0, =TIMER_BASE
+  movs r1, #TIMER_ALARM0_BIT
+  str  r1, [r0, #TIMER_INTR]
+
+  // key_events |= EVT_LETTER
+  ldr  r0, =key_events
+  ldr  r1, [r0, #0]
+  movs r2, #EVT_LETTER
+  orrs r1, r2
+  str  r1, [r0, #0]
+  bx   lr
+//------------ letter gap ISR (IRQ0) END -------------
 
 
 //------------ metronome ISR (IRQ1) START -------------
@@ -630,6 +704,11 @@ timer_irq2_handler:
     // event = PRESSED (like an enum)
     ldr r0, =t_down
     str r3, [r0, #0]
+
+    // same letter: cancel the letter gap alarm
+    ldr r0, =TIMER_BASE
+    movs r1, #TIMER_ALARM0_BIT
+    str r1, [r0, #TIMER_ARMED]
     movs r2, #EVT_PRESS
 
     b update_event
@@ -648,6 +727,12 @@ timer_irq2_handler:
 
     ldr r0, =press_len
     str r1, [r0, #0]
+
+    // letter gap: ALARM0 = now + LETTER_GAP_US (writing arms it)
+    ldr r0, =TIMER_BASE
+    ldr r2, =LETTER_GAP_US
+    adds r2, r3, r2
+    str r2, [r0, #ALARM0]
   
     //update event bits
     // #(EVT_RELEASE | EVT_DOT) 00010 | 00100 = 00110
