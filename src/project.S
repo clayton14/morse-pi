@@ -430,9 +430,21 @@ Assign registers:
       ldr ptr0, =morse_idx
       str idx, [ptr0, #0]
       b loop_main
+
+
+     movs r1, #EVT_DASH
+     tst event, r1
+     beq not_dash
+     //2 * i + 2
+     lsls idx, idx, #1 
+     adds idx, idx, #2 
+    
+    not_dash:
   //time > wpm time 
   //  disp_char()
-  
+ 
+
+
   disp_cahr:
     nop
 
@@ -582,7 +594,6 @@ Update the key even to be used in main
   update event state
 */
 
-now .req r3
 
 .thumb_func
 timer_irq2_handler:
@@ -601,9 +612,16 @@ timer_irq2_handler:
 
   ldr  r0, =key_level
   str  r1, [r0, #0]
-  cmp  r1, r2
 
-  
+  // r3 = now (us): used for t_down / t_up below
+  ldr  r0, =TIMER_BASE
+  ldr  r3, [r0, #TIMERAWL]
+
+  // 1 = pressed, 0 = released
+  cmp  r1, #0
+  beq  key_released
+
+
   key_pressed:
     // t_down = timer.now()
     // event = PRESSED (like an enum)
@@ -635,7 +653,9 @@ timer_irq2_handler:
     //if(press_len >= dot_len)
     cmp r1, r3
     blo update_event
-    
+    //else
+    movs r2, #(EVT_RELEASE | EVT_DASH)
+
 
     b update_event
 
@@ -647,7 +667,9 @@ timer_irq2_handler:
     orrs r1, r2
     str r1, [r0, #0] 
 
- bx   lr
+
+  done:
+    bx   lr
 
   
 
