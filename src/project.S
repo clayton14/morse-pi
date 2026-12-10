@@ -31,31 +31,36 @@ https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;14cDips-A;15cDisp-B;16cDisp-
 .equ DOT_UNIT_US,         800000
 
 //------------ Key settings START -------------
-// 20 ms of no edges = the key has settled
+// 20 ms of no edges
 .equ DEBOUNCE_US,         20000
 
 // key_events bits (set by timer_irq2_handler, cleared by the main code)
 .equ EVT_PRESS,      (1 << 0)
 .equ EVT_RELEASE,    (1 << 1)
+.equ EVT_DOT,        (1 << 2)
+.equ EVT_DASH,       (1 << 3)
 //------------ Key settings END -------------
 
 
 	.data
   .align 2
+    // EVT_* bits set by the ISRs
+    key_events: .word 0
+    // where we are in mores_table (0 = root)
+    morse_idx:  .word 0
+    // time (TIMERAWL) of the next metronome beat
+    tick_next: .word 0
 
-  // time (TIMERAWL) of the next metronome beat
-  tick_next: .word 0
+    // ---- key (GP22) ----
+    // last settled level: 0 = up, 1 = down
+    key_level:  .word 0
 
-  // ---- key (GP22) ----
-  // last settled level: 0 = up, 1 = down (already inverted for pull-up)
-  key_level:  .word 0
-  // EVT_PRESS / EVT_RELEASE waiting for the main code
-  key_events: .word 0
-  // TIMERAWL of the last press and the last release (us)
-  t_down:     .word 0
-  t_up:       .word 0
-  // length of the last press: t_up - t_down (us)
-  press_len:  .word 0
+    t_down:     .word 0
+    t_up:       .word 0
+    // length of the last press: t_up - t_down (us)
+    press_len:  .word 0
+
+  
 
 	.section .vectors, "a"
 	.align 8
@@ -200,6 +205,7 @@ mores_table:
 	.section .text.project, "ax", %progbits
 	.thumb_func
 project:
+
 	/*------------------ Interrupt hw6 START -------------------------*/
 
 	// vector table offset register
@@ -254,7 +260,6 @@ project:
   str r1, [r0, #0]  
 
 //------------ Power Status LED on END -------------
-
 
 
 //------------ WPM-Timer LED (GP6) START -------------
@@ -374,15 +379,72 @@ project:
 //--------------- Load Display GPIOs END ------------
 
 
-loop_main:
-  wfi
-  b loop_main
+//--------------------------MAIN----------------------
 
-//if (level != key_level) { press: t_down = now; 
+/*
+Assign registers: 
+  r0 - r3 pointer or tmp
+  r4 event
+  r5 idx
+
+*/
+
+    ptr0       .req r0
+    ptr1       .req r1
+    
+    //pattern		.req r2
+    //reg_addr  .req r3
+    event 	 	.req r4
+    idx		    .req r5
+  
+  .thumb_func
+  loop_main:
+
+      wfi
+    //dot: idx = 2*idx + 1
+   
+      //event is the current event
+      //disable interrupts for load and clear
+      cpsid i
+      ldr ptr0, =key_events
+      ldm ptr0!, {event, idx}
+
+      // key_events = 0  
+      ldr ptr0, =key_events
+      movs r1, #0
+      str r1, [ptr0, #0]
+      // interrupts back on
+      cpsie i
+
+      movs r1, #EVT_DOT
+      tst event, r1 //ands no update
+      beq not_dot
+      
+      // 2 * idx + 1
+      lsls idx, idx, #1 
+      adds idx, idx, #1
+      
+    not_dot:
+     
+      ldr ptr0, =morse_idx
+      str idx, [ptr0, #0]
+      b loop_main
+  //time > wpm time 
+  //  disp_char()
+  
+  disp_cahr:
+    nop
+
+  .unreq ptr0 
+	.unreq ptr1
+	.unreq event
+	.unreq idx
+//------------------------MAIN-----------------------
 
 
 //------------ disp TEST -----------	
-	letter 	 	.req r4
+/*
+letter 	 	.req r4
 	offset  	.req r1
 	pattern		.req r2
 	reg_addr  .req r3
@@ -429,13 +491,23 @@ loop_main:
 	.unreq index
 	.unreq pattern
 	.unreq reg_addr
+
+spin:
+  b spin
+*/
+
+
+
 //------------ disp TEST END-----------	
 
 
-
-  spin:
-    b spin
-
+/*
+================= INTERRUPT HANDLERS =================
+idx use ONLY r0-r3
+the hardware saves only r0-r3, r12 
+r4-r7 hold the main loop's event  
+======================================================
+*/
 
   .thumb_func
 timer_irq0_handler:
@@ -520,10 +592,6 @@ timer_irq2_handler:
   str  r1, [r0, #0]
   bx   lr
 //------------ key edge ISR (IRQ13) END -------------
-
-
-
-
 
   .thumb_func
   default_handler:
