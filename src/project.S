@@ -29,6 +29,7 @@ https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;14cDips-A;15cDisp-B;16cDisp-
 .equ RESET_DISP_BASE, 	  0x7f // 0111 1111
 .equ CLEAR_DISP, 		      (RESET_DISP_BASE << 10)
 .equ DOT_UNIT_US,         800000
+.equ DASH_UNIT_US,         (DOT_UNIT_US * 3)
 
 //------------ Key settings START -------------
 // 20 ms of no edges
@@ -610,6 +611,8 @@ timer_irq2_handler:
     str r3, [r0, #0]
     movs r2, #EVT_PRESS
 
+    b update_event
+
 
   key_released: 
 
@@ -617,8 +620,32 @@ timer_irq2_handler:
     str r3, [r0, #0]
     movs r2, #EVT_PRESS
 
+    //press_len = t_up - t_down
+    ldr r0, =t_down
+    ldr r1, [r0, #0]
+    subs r1, r3, r1
+
+    ldr r0, =press_len
+    str r1, [r0, #0]
+  
+    //update event bits
+    // #(EVT_RELEASE | EVT_DOT) 00010 | 00100 = 00110
+    movs r2, #(EVT_RELEASE | EVT_DOT) 
+    ldr  r3, =DASH_UNIT_US
+    //if(press_len >= dot_len)
+    cmp r1, r3
+    blo update_event
+    
+
+    b update_event
+
+
   update_event:
   //key_events |= r2
+    ldr r0, =key_events 
+    ldr r1, [r0, #0]
+    orrs r1, r2
+    str r1, [r0, #0] 
 
  bx   lr
 
