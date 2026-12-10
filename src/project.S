@@ -29,7 +29,7 @@ https://pico.pinout.xyz/#l=09dWPM-Timer;10gEnd-char;14cDips-A;15cDisp-B;16cDisp-
 .equ RESET_DISP_BASE, 	  0x7f // 0111 1111
 .equ CLEAR_DISP, 		      (RESET_DISP_BASE << 10)
 .equ DOT_UNIT_US,         800000
-.equ DASH_UNIT_US,         (DOT_UNIT_US * 3)
+.equ DASH_MIN_US,          (DOT_UNIT_US * 2)   // press >= 2 units = dash
 
 //------------ Key settings START -------------
 // 20 ms of no edges
@@ -426,20 +426,19 @@ Assign registers:
       adds idx, idx, #1
       
     not_dot:
-     
+
+      movs r1, #EVT_DASH
+      tst event, r1
+      beq not_dash
+      // 2 * idx + 2
+      lsls idx, idx, #1
+      adds idx, idx, #2
+
+    not_dash:
+
       ldr ptr0, =morse_idx
       str idx, [ptr0, #0]
       b loop_main
-
-
-     movs r1, #EVT_DASH
-     tst event, r1
-     beq not_dash
-     //2 * i + 2
-     lsls idx, idx, #1 
-     adds idx, idx, #2 
-    
-    not_dash:
   //time > wpm time 
   //  disp_char()
  
@@ -596,20 +595,6 @@ Update the key even to be used in main
 
 
 .thumb_func
-debounce_enter:
-    // restart debounce window: ALARM1 = now + 20 ms
-    // every bounce moves the deadline, so alarm 1 fires 20 ms after the LAST edge
-    ldr	r0, =TIMER_BASE
-    ldr	r1, [r0, #TIMERAWL]
-    ldr	r2, =DEBOUNCE_US
-    adds	r1, r1, r2
-    str	r1, [r0, #ALARM1]
-
-    // return from ISR
-    b debounce_exit
-
-
-.thumb_func
 timer_irq2_handler:
   // ack ALARM2
   ldr  r0, =TIMER_BASE
@@ -624,12 +609,12 @@ timer_irq2_handler:
   movs r2, #1
   ands r1, r2
 
-  b debounce_enter
-
+  // same level as last time: bounce, ignore
   ldr  r0, =key_level
+  ldr  r2, [r0, #0]
+  cmp  r1, r2
+  beq  done
   str  r1, [r0, #0]
-
-  debounce_exit: 
 
   // r3 = now (us): used for t_down / t_up below
   ldr  r0, =TIMER_BASE
@@ -667,7 +652,7 @@ timer_irq2_handler:
     //update event bits
     // #(EVT_RELEASE | EVT_DOT) 00010 | 00100 = 00110
     movs r2, #(EVT_RELEASE | EVT_DOT) 
-    ldr  r3, =DASH_UNIT_US
+    ldr  r3, =DASH_MIN_US
     //if(press_len >= dot_len)
     cmp r1, r3
     blo update_event
