@@ -1,3 +1,15 @@
+#***************************************
+# * PROJECT:     rp2040 Telegraph Key
+# * 
+#* NAME:        Clayton Easley
+#* 
+#* CLASS:       EECE.2170
+#*  
+#* DATE:        2026-12-10
+#* 
+#****************************************/
+
+
 TARGET = firmware
 CPU = cortex-m0plus
 DEBUG = -g
